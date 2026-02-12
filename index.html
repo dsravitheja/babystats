@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BabyLog">
+<meta name="theme-color" content="#1a1a2e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>🍼</text></svg>">
+<title>BabyLog</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#faf9f6;--card:#fff;--card-alt:#f5f3ef;
+  --text:#2c2c2c;--muted:#7a7a7a;--light:#a0a0a0;
+  --border:#e8e5df;
+  --feed:#4a90a4;--feed-bg:#eaf4f7;--feed-soft:#d4eaf0;
+  --pee:#c4a24e;--pee-bg:#faf3e0;--pee-soft:#f0e4c4;
+  --poop:#8b6f4e;--poop-bg:#f3ece2;--poop-soft:#e2d5c3;
+  --combo:#9a7a3e;--combo-bg:#f5edda;
+  --sleep:#7b6fa0;--sleep-bg:#f0ecf5;--sleep-soft:#ddd6ea;
+  --danger:#c45c5c;
+  --sh:0 1px 3px rgba(0,0,0,.06);--shm:0 4px 12px rgba(0,0,0,.08);
+  --r:14px;--rs:10px
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#131318;--card:#1c1c24;--card-alt:#22222c;
+  --text:#e8e6e1;--muted:#8e8e96;--light:#5a5a64;
+  --border:#2a2a34;
+  --feed-bg:#1a2a30;--feed-soft:#1e3540;
+  --pee-bg:#2a2518;--pee-soft:#3a3220;
+  --poop-bg:#261f18;--poop-soft:#362c20;
+  --combo-bg:#28221a;
+  --sleep-bg:#1e1a28;--sleep-soft:#2a2438;
+  --sh:0 1px 3px rgba(0,0,0,.2);--shm:0 4px 12px rgba(0,0,0,.3)
+}}
+html,body{
+  font-family:'DM Sans',-apple-system,sans-serif;
+  background:var(--bg);color:var(--text);
+  min-height:100vh;min-height:100dvh;
+  -webkit-tap-highlight-color:transparent;overflow-x:hidden
+}
+body{padding-top:env(safe-area-inset-top,0);padding-bottom:calc(72px + env(safe-area-inset-bottom,0))}
+
+/* ===== NAV ===== */
+.nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--border);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom,0);box-shadow:0 -1px 8px rgba(0,0,0,.04)}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 6px;border:none;background:none;color:var(--muted);font-size:10px;font-family:inherit;font-weight:500;cursor:pointer;transition:color .2s}
+.nav button.on{color:var(--feed)}
+.nav button span.ni{font-size:20px;line-height:1}
+
+/* ===== COMMON ===== */
+.hdr{padding:16px 20px 12px;display:flex;justify-content:space-between;align-items:center}
+.hdr h1{font-family:'DM Serif Display',serif;font-size:24px;font-weight:400;letter-spacing:-.3px}
+.ibtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ibtn:active{transform:scale(.92)}
+.pg{display:none}.pg.on{display:block}
+
+/* ===== TIME SINCE ===== */
+.tsince{margin:0 20px 16px;padding:14px 16px;background:var(--card);border-radius:var(--r);border:1px solid var(--border)}
+.tsince .lab{font-size:12px;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+.tsince .val{font-size:28px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.tsince .val.sm{font-size:22px}
+.tsince .det{font-size:12px;color:var(--muted);margin-top:2px}
+
+/* ===== ACTIONS ===== */
+.acts{padding:0 20px;display:flex;flex-direction:column;gap:12px}
+.slbl{font-size:12px;font-weight:600;color:var(--light);text-transform:uppercase;letter-spacing:.5px;margin-bottom:-4px}
+
+/* Feed row */
+.frow{display:flex;gap:10px}
+.fbtn{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 10px;border:1px solid var(--border);border-radius:var(--r);background:var(--card);box-shadow:var(--sh);cursor:pointer;font-family:inherit;color:var(--text);transition:all .15s;-webkit-user-select:none}
+.fbtn:active{transform:scale(.97)}
+.fbtn.on{border-color:var(--feed);background:var(--feed-bg)}
+.fbtn .ic{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;background:var(--feed-bg)}
+.fbtn .lb{font-size:14px;font-weight:600}
+.fbtn .sb{font-size:11px;color:var(--muted)}
+.fbtn .tv{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--feed)}
+
+/* Diaper row */
+.drow{display:flex;gap:10px}
+.dbtn{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 6px;border:1px solid var(--border);border-radius:var(--r);background:var(--card);box-shadow:var(--sh);cursor:pointer;font-family:inherit;color:var(--text);transition:all .15s;-webkit-user-select:none}
+.dbtn:active{transform:scale(.97)}
+.dbtn .ic{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.dbtn .ic.pee{background:var(--pee-bg)}.dbtn .ic.poop{background:var(--poop-bg)}.dbtn .ic.combo{background:var(--combo-bg)}
+.dbtn .lb{font-size:13px;font-weight:600}
+
+/* Note link */
+.nlink{display:flex;justify-content:center}
+.nlink button{padding:6px 14px;border:none;background:none;font-family:inherit;font-size:12px;color:var(--muted);cursor:pointer}
+
+/* Sleep card */
+.scard{border-radius:var(--r);border:1px solid var(--border);overflow:hidden;background:var(--card);box-shadow:var(--sh)}
+.scard-m{display:flex;align-items:center;gap:14px;padding:16px 18px;border:none;background:none;width:100%;text-align:left;cursor:pointer;font-family:inherit;color:var(--text);-webkit-user-select:none}
+.scard-m:active{background:var(--card-alt)}
+.scard-m .ic{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;background:var(--sleep-bg)}
+.scard-m .lb{font-size:16px;font-weight:600}
+.scard-m .sb{font-size:12px;color:var(--muted);margin-top:1px}
+.scard-m .tv{margin-left:auto;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--sleep)}
+.sqr{border-top:1px solid var(--border);display:flex}
+.sqr button{flex:1;padding:10px;border:none;background:none;font-family:inherit;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer}
+.sqr button:active{background:var(--card-alt)}
+.sqr button+button{border-left:1px solid var(--border)}
+
+/* ===== LOG LIST ===== */
+.stit{padding:20px 20px 10px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.llist{padding:0 20px}
+.li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.li:last-child{border-bottom:none}
+.li .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.li .dot.feed{background:var(--feed)}.li .dot.pee{background:var(--pee)}.li .dot.poop{background:var(--poop)}
+.li .dot.pee_poop{background:linear-gradient(135deg,var(--pee) 50%,var(--poop) 50%)}
+.li .dot.sleep{background:var(--sleep)}
+.li .inf{flex:1}
+.li .tp{font-size:14px;font-weight:600}
+.li .tm{font-size:12px;color:var(--muted)}
+.li .dur{font-size:12px;color:var(--muted);font-weight:500;margin-left:6px}
+.li .nt{font-size:11px;color:var(--light);font-style:italic;margin-top:2px}
+.li .del{width:28px;height:28px;border-radius:50%;border:none;background:none;color:var(--light);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px}
+.li .del:active{color:var(--danger)}
+
+/* ===== DASHBOARD ===== */
+.ddnav{display:flex;align-items:center;justify-content:center;gap:16px;padding:8px 20px 16px}
+.ddarr{width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px}
+.ddarr:active{background:var(--card-alt)}
+.ddlbl{font-size:15px;font-weight:600;min-width:140px;text-align:center}
+.sgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 20px;margin-bottom:16px}
+.sc{background:var(--card);border-radius:var(--rs);padding:14px 16px;border:1px solid var(--border)}
+.sc .sl{font-size:11px;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.4px}
+.sc .sv{font-size:26px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.sc .sv.feed{color:var(--feed)}.sc .sv.pee{color:var(--pee)}.sc .sv.poop{color:var(--poop)}.sc .sv.sleep{color:var(--sleep)}
+.sc .sd{font-size:11px;color:var(--muted);margin-top:2px}
+.csec{margin:0 20px 16px;background:var(--card);border-radius:var(--rs);border:1px solid var(--border);padding:16px}
+.csec .ct{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:12px}
+.cbars{display:flex;align-items:flex-end;gap:4px;height:80px}
+.cbw{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.cb{width:100%;border-radius:4px 4px 0 0;min-height:2px;transition:height .3s}
+.cb.feed{background:var(--feed-soft)}.cb.diap{background:var(--pee-soft)}
+.cbl{font-size:9px;color:var(--light)}.cbc{font-size:9px;color:var(--muted);font-weight:600}
+
+/* ===== MODALS ===== */
+.mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:flex-end;justify-content:center}
+.mo.on{display:flex}
+@media(prefers-color-scheme:dark){.mo{background:rgba(0,0,0,.6)}}
+.md{background:var(--card);border-radius:20px 20px 0 0;width:100%;max-width:500px;padding:20px 20px calc(30px + env(safe-area-inset-bottom,0))}
+.md .mh{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 16px}
+.md h3{font-size:16px;font-weight:600;margin-bottom:12px;color:var(--text)}
+.md textarea{width:100%;height:80px;border:1px solid var(--border);border-radius:var(--rs);padding:12px;font-family:inherit;font-size:14px;resize:none;background:var(--bg);color:var(--text);outline:none}
+.md textarea:focus{border-color:var(--feed)}
+.mbr{display:flex;gap:10px;margin-top:12px}
+.mb{flex:1;padding:12px;border-radius:var(--rs);border:1px solid var(--border);background:var(--bg);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;color:var(--text)}
+.mb.pri{background:var(--feed);color:#fff;border-color:transparent}
+.mb:active{opacity:.85}
+.dpr{display:flex;gap:8px;margin-bottom:12px}
+.dpb{flex:1;padding:10px;border-radius:8px;border:2px solid var(--border);background:var(--bg);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--text);transition:all .15s}
+.dpb.on{border-color:var(--poop);background:var(--poop-bg)}
+
+/* ===== TOAST ===== */
+.toast{position:fixed;top:env(safe-area-inset-top,20px);left:50%;transform:translateX(-50%) translateY(-100px);background:var(--card);color:var(--text);padding:12px 20px;border-radius:12px;font-size:13px;font-weight:500;box-shadow:var(--shm);border:1px solid var(--border);z-index:300;transition:transform .3s;pointer-events:none;margin-top:8px}
+.toast.on{transform:translateX(-50%) translateY(0)}
+
+/* ===== MISC ===== */
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}
+.empty .ei{font-size:36px;margin-bottom:8px}
+.empty p{font-size:14px}
+.srow{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border)}
+.srow .sl{font-size:14px;font-weight:500}.srow .sd{font-size:12px;color:var(--muted);margin-top:2px}
+.ninp{border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-family:inherit;font-size:14px;background:var(--bg);color:var(--text);width:140px;text-align:right;outline:none}
+.ninp:focus{border-color:var(--feed)}
+.dsec{padding:20px}.dsec h3{font-size:14px;font-weight:600;margin-bottom:12px;color:var(--text)}
+.dacts{display:flex;flex-direction:column;gap:10px}
+.ebtn{padding:10px 18px;border-radius:var(--rs);border:1px solid var(--border);background:var(--card);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--text);width:100%;transition:all .15s}
+.ebtn:active{background:var(--card-alt);transform:scale(.97)}
+.ebtn.pri{background:var(--feed);color:#fff;border-color:transparent}
+.xbtn{padding:12px;border-radius:var(--rs);border:1px solid var(--danger);background:none;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--danger);width:100%}
+.xbtn:active{background:rgba(196,92,92,.1)}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- ===== TRACKER ===== -->
+<div class="pg on" id="pg-track">
+  <div class="hdr"><h1>BabyLog</h1></div>
+  <div class="tsince">
+    <div class="lab">Time since last feed</div>
+    <div class="val" id="ts-val">--</div>
+    <div class="det" id="ts-det"></div>
+  </div>
+  <div class="acts">
+    <div class="slbl">Feed</div>
+    <div class="frow" id="feed-row"></div>
+    <div class="nlink"><button onclick="openNote('feed')">📝 Add note to feed</button></div>
+
+    <div class="slbl">Diaper</div>
+    <div class="drow">
+      <button class="dbtn" onclick="qlog('pee')"><div class="ic pee">💧</div><div class="lb">Pee</div></button>
+      <button class="dbtn" onclick="qlog('poop')"><div class="ic poop">💩</div><div class="lb">Poop</div></button>
+      <button class="dbtn" onclick="qlog('pee_poop')"><div class="ic combo">💧💩</div><div class="lb">Both</div></button>
+    </div>
+    <div class="nlink"><button onclick="openDNote()">📝 Add note to diaper</button></div>
+
+    <div class="slbl">Sleep</div>
+    <div class="scard" id="sleep-card"></div>
+  </div>
+  <div class="stit">Recent Activity</div>
+  <div class="llist" id="rlog"></div>
+</div>
+
+<!-- ===== DASHBOARD ===== -->
+<div class="pg" id="pg-dash">
+  <div class="hdr">
+    <h1>Dashboard</h1>
+    <button class="ibtn" onclick="expSnap()" title="Share">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><polyline points="16,6 12,2 8,6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+    </button>
+  </div>
+  <div class="ddnav">
+    <button class="ddarr" onclick="chgD(-1)">◀</button>
+    <div class="ddlbl" id="dd-lbl">Today</div>
+    <button class="ddarr" onclick="chgD(1)">▶</button>
+  </div>
+  <div id="dash-c"></div>
+</div>
+
+<!-- ===== SETTINGS ===== -->
+<div class="pg" id="pg-set">
+  <div class="hdr"><h1>Settings</h1></div>
+  <div class="srow">
+    <div><div class="sl">Baby's Name</div><div class="sd">Shown in exports</div></div>
+    <input class="ninp" id="bname" placeholder="Baby" oninput="sN()">
+  </div>
+  <div class="dsec">
+    <h3>Export Data</h3>
+    <div class="dacts">
+      <button class="ebtn pri" onclick="expCSV()">📄 Export as CSV</button>
+      <button class="ebtn" onclick="expSnap()">📊 Export Dashboard Snapshot</button>
+      <button class="ebtn" onclick="expJSON()">💾 Export JSON Backup</button>
+      <button class="ebtn" onclick="document.getElementById('imp').click()">📥 Import JSON Backup</button>
+      <input type="file" id="imp" accept=".json" style="display:none" onchange="impJSON(event)">
+    </div>
+  </div>
+  <div class="dsec">
+    <h3>Danger Zone</h3>
+    <div class="dacts"><button class="xbtn" onclick="cfmClear()">🗑️ Clear All Data</button></div>
+  </div>
+</div>
+
+<!-- ===== NOTE MODAL ===== -->
+<div class="mo" id="m-note">
+  <div class="md"><div class="mh"></div>
+    <h3 id="m-note-t">Add Note</h3>
+    <textarea id="m-note-i" placeholder="Optional note..."></textarea>
+    <div class="mbr"><button class="mb" onclick="clNote()">Cancel</button><button class="mb pri" onclick="subNote()">Log</button></div>
+  </div>
+</div>
+
+<!-- ===== DIAPER NOTE MODAL ===== -->
+<div class="mo" id="m-diap">
+  <div class="md"><div class="mh"></div>
+    <h3>Log Diaper with Note</h3>
+    <div class="dpr" id="dp-row"></div>
+    <textarea id="m-diap-i" placeholder="Optional note..."></textarea>
+    <div class="mbr"><button class="mb" onclick="clDN()">Cancel</button><button class="mb pri" onclick="subDN()">Log</button></div>
+  </div>
+</div>
+
+<!-- ===== CONFIRM CLEAR ===== -->
+<div class="mo" id="m-cfm">
+  <div class="md" style="padding:24px 20px calc(30px + env(safe-area-inset-bottom,0));text-align:center">
+    <div class="mh"></div><h3>Clear All Data?</h3>
+    <p style="font-size:14px;color:var(--muted);margin-bottom:16px">This will permanently delete all data. Cannot be undone.</p>
+    <div class="mbr"><button class="mb" onclick="clCfm()">Cancel</button><button class="mb" style="background:var(--danger);color:#fff;border-color:transparent" onclick="clearAll()">Delete</button></div>
+  </div>
+</div>
+
+<!-- ===== NAV ===== -->
+<nav class="nav">
+  <button class="on" onclick="go('track')"><span class="ni">⏱</span>Track</button>
+  <button onclick="go('dash')"><span class="ni">📊</span>Dashboard</button>
+  <button onclick="go('set')"><span class="ni">⚙️</span>Settings</button>
+</nav>
+
+<script>
+// === STATE ===
+let L=JSON.parse(localStorage.getItem('bl_l')||'[]');
+let bn=localStorage.getItem('bl_n')||'';
+let ft=localStorage.getItem('bl_ft')?+localStorage.getItem('bl_ft'):null;
+let sl=localStorage.getItem('bl_sl')?+localStorage.getItem('bl_sl'):null;
+let dO=0,nT=null,dT='pee',tI=null;
+
+const TL={feed:'Feed',pee:'Pee',poop:'Poop',pee_poop:'Pee + Poop',sleep:'Sleep'};
+const EM={feed:'🍼',pee:'💧',poop:'💩',pee_poop:'💧💩',sleep:'😴'};
+const hP=t=>t==='pee'||t==='pee_poop';
+const hPo=t=>t==='poop'||t==='pee_poop';
+const isD=t=>t==='pee'||t==='poop'||t==='pee_poop';
+const cP=a=>a.filter(l=>hP(l.type)).length;
+const cPo=a=>a.filter(l=>hPo(l.type)).length;
+const cD=a=>a.filter(l=>isD(l.type)).length;
+const mid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function fD(ms){const s=Math.floor(ms/1e3),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),c=s%60;return h>0?h+'h '+m+'m':m>0?m+'m '+String(c).padStart(2,'0')+'s':c+'s'}
+function fS(ms){const s=Math.floor(ms/1e3),h=Math.floor(s/3600),m=Math.floor((s%3600)/60);return h>0?h+'h '+m+'m ago':m>0?m+'m ago':'Just now'}
+function fT(ts){return new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+function fDt(d){return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}
+function sv(){localStorage.setItem('bl_l',JSON.stringify(L))}
+function sN(){bn=document.getElementById('bname').value.trim();localStorage.setItem('bl_n',bn)}
+
+// === TOAST ===
+let tTO;
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(tTO);tTO=setTimeout(()=>t.classList.remove('on'),2000)}
+
+// === NAV ===
+const pgs=['track','dash','set'];
+function go(p){document.querySelectorAll('.pg').forEach(e=>e.classList.remove('on'));document.querySelectorAll('.nav button').forEach(e=>e.classList.remove('on'));document.getElementById('pg-'+p).classList.add('on');document.querySelectorAll('.nav button')[pgs.indexOf(p)].classList.add('on');if(p==='dash')rDash()}
+
+// === TIMER TICK ===
+function tick(){
+  if(ft){const e=document.getElementById('ft-tv');if(e)e.textContent=fD(Date.now()-ft)}
+  if(sl){const e=document.getElementById('sl-tv');if(e)e.textContent=fD(Date.now()-sl)}
+  updTS()
+}
+function startTick(){if(tI)clearInterval(tI);tI=setInterval(tick,1000)}
+
+// === FEED ===
+function togFeed(){ft?stopFeed():startFeed()}
+function startFeed(){ft=Date.now();localStorage.setItem('bl_ft',ft);rFeed();toast('Feed timer started')}
+function stopFeed(note){const d=Date.now()-ft;L.unshift({id:mid(),type:'feed',timestamp:ft,endTimestamp:Date.now(),duration:d,note:note||''});sv();ft=null;localStorage.removeItem('bl_ft');rFeed();updTS();rLog();toast('Feed logged · '+fD(d))}
+function rFeed(){
+  const el=document.getElementById('feed-row');
+  if(ft){
+    el.innerHTML='<button class="fbtn on" onclick="togFeed()"><div class="ic">🍼</div><div class="tv" id="ft-tv">'+fD(Date.now()-ft)+'</div><div class="sb">tap to stop</div></button>';
+  }else{
+    el.innerHTML='<button class="fbtn" onclick="togFeed()"><div class="ic">🍼</div><div class="lb">Start Feed</div><div class="sb">with timer</div></button><button class="fbtn" onclick="qlog(\'feed\')"><div class="ic">🍼</div><div class="lb">Log Feed</div><div class="sb">just record</div></button>';
+  }
+}
+
+// === SLEEP ===
+function togSleep(){sl?stopSleep():startSleep()}
+function startSleep(){sl=Date.now();localStorage.setItem('bl_sl',sl);rSleep();toast('Sleep timer started')}
+function stopSleep(note){const d=Date.now()-sl;L.unshift({id:mid(),type:'sleep',timestamp:sl,endTimestamp:Date.now(),duration:d,note:note||''});sv();sl=null;localStorage.removeItem('bl_sl');rSleep();rLog();toast('Sleep logged · '+fD(d))}
+function rSleep(){
+  const el=document.getElementById('sleep-card');
+  if(sl){
+    el.innerHTML='<button class="scard-m" onclick="togSleep()"><div class="ic">😴</div><div><div class="lb">Sleeping...</div><div class="sb">Tap when awake</div></div><div class="tv" id="sl-tv" style="margin-left:auto;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--sleep)">'+fD(Date.now()-sl)+'</div></button>';
+  }else{
+    el.innerHTML='<button class="scard-m" onclick="togSleep()"><div class="ic">😴</div><div><div class="lb">Sleep Start</div><div class="sb">Tap to begin timing</div></div></button><div class="sqr"><button onclick="qlog(\'sleep\')">⚡ Just Log Sleep</button><button onclick="openNote(\'sleep\')">📝 Log with Note</button></div>';
+  }
+}
+
+// === QUICK LOG ===
+function qlog(type){L.unshift({id:mid(),type,timestamp:Date.now(),note:''});sv();updTS();rLog();toast(TL[type]+' logged ✓')}
+
+// === NOTE MODALS ===
+function openNote(type){nT=type;document.getElementById('m-note-t').textContent='Log '+TL[type]+' with Note';document.getElementById('m-note-i').value='';document.getElementById('m-note').classList.add('on');setTimeout(()=>document.getElementById('m-note-i').focus(),100)}
+function clNote(){document.getElementById('m-note').classList.remove('on');nT=null}
+function subNote(){const n=document.getElementById('m-note-i').value.trim();if(nT==='feed'&&ft)stopFeed(n);else if(nT==='sleep'&&sl)stopSleep(n);else{L.unshift({id:mid(),type:nT,timestamp:Date.now(),note:n});sv();updTS();rLog();toast(TL[nT]+' logged ✓')}clNote()}
+
+function openDNote(){dT='pee';document.getElementById('m-diap-i').value='';rDP();document.getElementById('m-diap').classList.add('on')}
+function clDN(){document.getElementById('m-diap').classList.remove('on')}
+function rDP(){document.getElementById('dp-row').innerHTML=['pee','poop','pee_poop'].map(t=>'<button class="dpb'+(dT===t?' on':'')+'" onclick="pickDP(\''+t+'\')">'+EM[t]+' '+(t==='pee_poop'?'Both':TL[t])+'</button>').join('')}
+function pickDP(t){dT=t;rDP()}
+function subDN(){const n=document.getElementById('m-diap-i').value.trim();L.unshift({id:mid(),type:dT,timestamp:Date.now(),note:n});sv();rLog();toast(TL[dT]+' logged ✓');clDN()}
+
+// === TIME SINCE FEED ===
+function updTS(){
+  const fl=L.filter(l=>l.type==='feed'),el=document.getElementById('ts-val'),det=document.getElementById('ts-det');
+  if(ft){el.textContent='Feeding now';el.classList.add('sm');det.textContent='Started at '+fT(ft);return}
+  el.classList.remove('sm');
+  if(!fl.length){el.textContent='--';det.textContent='No feeds logged yet';return}
+  const lf=fl[0],ts=lf.endTimestamp||lf.timestamp;
+  el.textContent=fS(Date.now()-ts);
+  det.textContent='Last feed at '+fT(ts)+(lf.duration?' · '+fD(lf.duration):'')
+}
+
+// === LOG LIST ===
+function rLog(){
+  const c=document.getElementById('rlog'),r=L.slice(0,20);
+  if(!r.length){c.innerHTML='<div class="empty"><div class="ei">📋</div><p>No logs yet. Start tracking!</p></div>';return}
+  c.innerHTML=r.map(l=>'<div class="li"><div class="dot '+l.type+'"></div><div class="inf"><div class="tp">'+TL[l.type]+'</div><div class="tm">'+fT(l.timestamp)+(l.duration?'<span class="dur">'+fD(l.duration)+'</span>':'')+'</div>'+(l.note?'<div class="nt">'+esc(l.note)+'</div>':'')+'</div><button class="del" onclick="delL(\''+l.id+'\')">✕</button></div>').join('')
+}
+function delL(id){L=L.filter(l=>l.id!==id);sv();updTS();rLog();toast('Entry deleted')}
+
+// === DASHBOARD ===
+function gDD(){const d=new Date;d.setDate(d.getDate()+dO);d.setHours(0,0,0,0);return d}
+function chgD(dir){if(dir===1&&dO>=0)return;dO+=dir;rDash()}
+function rDash(){
+  const dt=gDD(),end=new Date(dt);end.setDate(end.getDate()+1);
+  const now=new Date;now.setHours(0,0,0,0);const y=new Date(now);y.setDate(y.getDate()-1);
+  document.getElementById('dd-lbl').textContent=dt.getTime()===now.getTime()?'Today':dt.getTime()===y.getTime()?'Yesterday':fDt(dt);
+  const dl=L.filter(l=>l.timestamp>=dt.getTime()&&l.timestamp<end.getTime());
+  const feeds=dl.filter(l=>l.type==='feed'),pc=cP(dl),poc=cPo(dl),dc=cD(dl),sleeps=dl.filter(l=>l.type==='sleep');
+  const tfd=feeds.reduce((s,l)=>s+(l.duration||0),0),tsd=sleeps.reduce((s,l)=>s+(l.duration||0),0);
+  let avg='--';
+  if(feeds.length>1){const ts=feeds.map(f=>f.endTimestamp||f.timestamp).sort((a,b)=>a-b);let g=0;for(let i=1;i<ts.length;i++)g+=ts[i]-ts[i-1];avg=fD(g/(ts.length-1))}
+  const cd=[];for(let i=6;i>=0;i--){const c=new Date(dt);c.setDate(c.getDate()-i);const ce=new Date(c);ce.setDate(ce.getDate()+1);const x=L.filter(l=>l.timestamp>=c.getTime()&&l.timestamp<ce.getTime());cd.push({l:c.toLocaleDateString([],{weekday:'narrow'}),f:x.filter(l=>l.type==='feed').length,d:cD(x)})}
+  const mf=Math.max(...cd.map(d=>d.f),1),md=Math.max(...cd.map(d=>d.d),1);
+  document.getElementById('dash-c').innerHTML=
+    '<div class="sgrid">'+
+    '<div class="sc"><div class="sl">Feeds</div><div class="sv feed">'+feeds.length+'</div><div class="sd">'+(tfd?'Total '+fD(tfd):'No duration data')+'</div></div>'+
+    '<div class="sc"><div class="sl">Avg Interval</div><div class="sv feed" style="font-size:20px">'+avg+'</div><div class="sd">Between feeds</div></div>'+
+    '<div class="sc"><div class="sl">Wet Diapers</div><div class="sv pee">'+pc+'</div><div class="sd">'+(pc>=6?'✓ Adequate':pc>0?'Monitor closely':'--')+'</div></div>'+
+    '<div class="sc"><div class="sl">Poops</div><div class="sv poop">'+poc+'</div><div class="sd">&nbsp;</div></div>'+
+    '<div class="sc"><div class="sl">Sleep Sessions</div><div class="sv sleep">'+sleeps.length+'</div><div class="sd">'+(tsd?'Total '+fD(tsd):'No duration data')+'</div></div>'+
+    '<div class="sc"><div class="sl">Total Diapers</div><div class="sv">'+dc+'</div><div class="sd">'+pc+' wet · '+poc+' poop</div></div>'+
+    '</div>'+
+    '<div class="csec"><div class="ct">Feeds · Past 7 Days</div><div class="cbars">'+cd.map(d=>'<div class="cbw"><div class="cbc">'+(d.f||'')+'</div><div class="cb feed" style="height:'+(d.f/mf*60)+'px"></div><div class="cbl">'+d.l+'</div></div>').join('')+'</div></div>'+
+    '<div class="csec"><div class="ct">Diapers · Past 7 Days</div><div class="cbars">'+cd.map(d=>'<div class="cbw"><div class="cbc">'+(d.d||'')+'</div><div class="cb diap" style="height:'+(d.d/md*60)+'px"></div><div class="cbl">'+d.l+'</div></div>').join('')+'</div></div>'+
+    (!dl.length?'<div class="empty"><div class="ei">📊</div><p>No data for this day</p></div>':'')
+}
+
+// === EXPORTS ===
+function dlF(name,content,type){const b=new Blob([content],{type}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(u)}
+
+function expCSV(){
+  if(!L.length){toast('No data');return}
+  const h='Date,Time,Type,Has Pee,Has Poop,Duration (min),Note\n';
+  const r=L.map(l=>{const d=new Date(l.timestamp);return d.toLocaleDateString()+','+d.toLocaleTimeString()+','+(TL[l.type]||l.type)+','+(hP(l.type)?'Yes':'')+','+(hPo(l.type)?'Yes':'')+','+(l.duration?(l.duration/6e4).toFixed(1):'')+','+(l.note?'"'+l.note.replace(/"/g,'""')+'"':'')}).join('\n');
+  dlF((bn||'Baby')+'_log_'+new Date().toISOString().slice(0,10)+'.csv',h+r,'text/csv');toast('CSV exported')
+}
+
+function expJSON(){dlF((bn||'Baby')+'_backup_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({babyName:bn,logs:L,exportedAt:new Date().toISOString()},null,2),'application/json');toast('Backup exported')}
+
+function impJSON(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader;r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.logs&&Array.isArray(d.logs)){const ids=new Set(L.map(l=>l.id));let n=0;d.logs.forEach(l=>{if(!ids.has(l.id)){L.push(l);n++}});L.sort((a,b)=>b.timestamp-a.timestamp);sv();rLog();updTS();toast('Imported '+n+' entries')}else toast('Invalid file')}catch(e){toast('Failed to read')}};r.readAsText(f);e.target.value=''
+}
+
+function expSnap(){
+  const dt=gDD(),end=new Date(dt);end.setDate(end.getDate()+1);
+  const dl=L.filter(l=>l.timestamp>=dt.getTime()&&l.timestamp<end.getTime());
+  const feeds=dl.filter(l=>l.type==='feed'),pc=cP(dl),poc=cPo(dl),dc=cD(dl),sleeps=dl.filter(l=>l.type==='sleep');
+  const tfd=feeds.reduce((s,l)=>s+(l.duration||0),0),tsd=sleeps.reduce((s,l)=>s+(l.duration||0),0);
+  const nm=bn||'Baby',now=new Date;now.setHours(0,0,0,0);
+  const dlbl=dt.getTime()===now.getTime()?'Today':fDt(dt);
+  let t='\u{1F4CB} '+nm+"'s Daily Summary \u2014 "+dlbl+'\n'+'\u2500'.repeat(36)+'\n\n';
+  t+='\u{1F37C} Feeds: '+feeds.length+(tfd?' (total '+fD(tfd)+')':'')+'\n';
+  t+='\u{1F4A7} Wet Diapers: '+pc+' '+(pc>=6?'\u2713':'\u26A0\uFE0F')+'\n';
+  t+='\u{1F4A9} Poops: '+poc+'\n\u{1F9F7} Total Diapers: '+dc+'\n';
+  t+='\u{1F634} Sleep: '+sleeps.length+' sessions'+(tsd?' (total '+fD(tsd)+')':'')+'\n\n\u{1F4CA} Timeline:\n';
+  var sorted=[...dl].sort((a,b)=>a.timestamp-b.timestamp);
+  sorted.forEach(l=>{let ln='  '+fT(l.timestamp)+' '+(EM[l.type]||'')+' '+(TL[l.type]||l.type);if(l.duration)ln+=' ('+fD(l.duration)+')';if(l.note)ln+=' \u2014 '+l.note;t+=ln+'\n'});
+  if(!sorted.length)t+='  No entries\n';
+  if(navigator.share)navigator.share({title:nm+"'s Summary",text:t}).catch(()=>{});else dlF(nm+'_summary_'+new Date().toISOString().slice(0,10)+'.txt',t,'text/plain');
+  toast('Snapshot ready')
+}
+
+// === CLEAR ===
+function cfmClear(){document.getElementById('m-cfm').classList.add('on')}
+function clCfm(){document.getElementById('m-cfm').classList.remove('on')}
+function clearAll(){L=[];ft=null;sl=null;localStorage.removeItem('bl_l');localStorage.removeItem('bl_ft');localStorage.removeItem('bl_sl');rFeed();rSleep();updTS();rLog();clCfm();toast('All data cleared')}
+
+// === MODAL BACKDROP CLOSE ===
+document.querySelectorAll('.mo').forEach(el=>{el.addEventListener('click',e=>{if(e.target===el)el.classList.remove('on')})});
+
+// === SERVICE WORKER ===
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{})}
+
+// === INIT ===
+document.getElementById('bname').value=bn;
+rFeed();rSleep();updTS();rLog();startTick();
+</script>
+</body>
+</html>
